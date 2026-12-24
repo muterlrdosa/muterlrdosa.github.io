@@ -373,8 +373,10 @@
         pLive();
       };
       async function rList() {
-        const [r, b, c] = await Promise.all([
+        const [f, p, s, b, c] = await Promise.all([
           q(BD, "f"),
+          q(BD, "p"),
+          q(BD, "s"),
           q("ban"),
           req(U + ":runAggregationQuery", "POST", {
             structuredAggregationQuery: {
@@ -383,6 +385,9 @@
             },
           }).catch(() => null),
         ]);
+        // 층만 보면 전투력이나 단계만 부풀린 기록이 빠진다. 세 순위를 합쳐 보여 준다
+        const seen = new Set();
+        const r = [...f, ...p, ...s].filter((x) => !seen.has(x.id) && seen.add(x.id));
         const n = c && num(c[0]?.result?.aggregateFields?.n);
         $("rs").textContent = `순위에 오른 손님 ${n == null ? r.length : n}명${RATE > 1 ? " (개발 기간 순위)" : ""}`;
         $("rl").innerHTML =
