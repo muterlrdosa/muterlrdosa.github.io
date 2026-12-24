@@ -1,1 +1,3 @@
-# muterlrdosa.github.io
+# 조선검객 키우기
+
+방치형 도트 RPG 시험판입니다. 만든이 머터르도사
