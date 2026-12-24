@@ -1,73 +1,518 @@
-<!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>조선검객 관리자</title>
-<style>
-@font-face{font-family:Neo;src:url(neo.woff2) format('woff2')}
-*{box-sizing:border-box}body{margin:0;background:#15100e;color:#eee3cf;font:16px/1.5 Neo,monospace;word-break:keep-all}
-main{max-width:560px;margin:0 auto;padding:16px 14px calc(40px + env(safe-area-inset-bottom))}
-h1{font-size:24px;font-weight:400;margin:4px 0 2px;color:#ffd76a}h2{font-size:20px;font-weight:400;margin:28px 0 8px;color:#ffd76a}
-p{margin:4px 0}.dm{color:#a99a86}.g{color:#8fdc6a}.r{color:#ff8a70}
-section[hidden]{display:none}button,input,textarea,select{font:inherit;color:inherit}
-button{background:#2b1d16;border:2px solid #8a6a34;color:#ffe7ae;padding:10px 14px;min-height:46px;cursor:pointer}
-button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #ffd76a;outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}button.x{border-color:#7a3428;color:#ffb19d;min-height:42px;padding:6px 12px;flex:none}button.on{border-color:#e06a4a;background:#7a2418;color:#fff}
-input,textarea,select{width:100%;background:#0c0807;border:2px solid #4b3828;padding:10px;min-height:46px}textarea{resize:vertical}
-label{display:block;margin:8px 0}label span{display:block;color:#a99a86;margin-bottom:2px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.li{border-top:1px solid #3a2a20}.li>div{display:flex;align-items:center;gap:10px;border-bottom:1px solid #3a2a20;padding:8px 2px}
-.li b{font-weight:400;color:#ffd76a;min-width:28px}.li span{flex:1;min-width:0;overflow-wrap:anywhere}.li small{display:block;color:#a99a86;font-size:16px}
-#to{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000d;border:1px solid #8a6a34;padding:10px 16px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw}#to.on{opacity:1}
-</style></head><body><main>
-<h1>조선검객 관리자</h1>
-<section id="out"><p class="dm" id="om">구글 계정으로 로그인해야 열립니다</p><div class="ac"><button id="in" disabled>구글로 로그인</button></div></section>
-<section id="no" hidden><p class="r">이 계정은 관리자가 아닙니다</p><div class="ac"><button class="lo">다른 계정으로</button></div></section>
-<section id="ad" hidden>
-<p class="dm" id="me"></p>
-<h2>공지</h2><p class="dm">시작 화면에 보이고, 게임 중에는 한 번 창으로 뜹니다. 최대 10분 뒤 반영됩니다</p>
-<label><span>내용 (120자까지)</span><textarea id="nt" rows="3" maxlength="120"></textarea></label>
-<div class="ac"><button id="np">공지 띄우기</button><button id="nd" class="x">공지 내리기</button></div><p id="ns" class="dm"></p>
-<h2>전체 선물</h2><p class="dm">기간 안에 게임을 켠 손님이 한 번씩 받습니다. 첫날 출석 선물이 옥구슬 <span id="day"></span>개입니다</p>
-<div class="g3"><label><span>옥구슬</span><input id="gj" type="number" inputmode="numeric" min="0" max="10000000" placeholder="0"></label><label><span>뽑기권</span><input id="gk" type="number" inputmode="numeric" min="0" max="100000" placeholder="0"></label><label><span>옷감</span><input id="gc" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0"></label></div>
-<label><span>함께 보낼 말 (60자까지)</span><input id="gm" maxlength="60" placeholder="선물이 도착했어. 어서 받아."></label>
-<label><span>받을 수 있는 기간</span><select id="gx"><option value="1">1일</option><option value="3">3일</option><option value="7" selected>7일</option><option value="14">14일</option></select></label>
-<div class="ac"><button id="gp">선물 보내기</button></div><div class="li" id="gl" style="margin-top:12px"></div>
-<h2>순위 관리</h2><p class="dm">지우면 그 손님의 기록은 다시 올라오지 않습니다. 아래에서 되돌릴 수 있습니다</p>
-<p id="rs" class="dm"></p><div class="li" id="rl"></div>
-<h2>지운 손님</h2><div class="li" id="bl"></div>
-<div class="ac" style="margin-top:28px"><button id="rf">새로 읽기</button><button class="lo x">로그아웃</button></div>
-</section></main><div id="to" role="status"></div>
-<script src="core.js"></script>
-<script type="module">
-const V='13.5.1',K='AIzaSyByW458kIZkVcig3VEulsHFdZZCyEgeG24',P='joseon-swordsman',D=`projects/${P}/databases/(default)/documents`,U='https://firestore.googleapis.com/v1/'+D,RATE=(window.C&&C.RATE)||1,BD=RATE>1?'rankdev':'rank',$=i=>document.getElementById(i),hx=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nf=v=>Number(v).toLocaleString();
-let A,au,us=null,live={n:'',i:0,g:[]},tt;
-const toast=t=>{$('to').textContent=t;$('to').className='on';clearTimeout(tt);tt=setTimeout(()=>$('to').className='',2600)};
-const req=async(u,m='GET',b)=>{const r=await fetch(u,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+await us.getIdToken()},body:b&&JSON.stringify(b)});if(r.status===404)return null;if(!r.ok)throw r.status;return r.json()};
-const num=v=>v?+(v.integerValue??v.doubleValue??0):0,I=v=>({integerValue:String(v)}),T=v=>({stringValue:v}),sec=()=>Date.now()/1e3|0;
-const q=(c,k)=>req(U+':runQuery','POST',{structuredQuery:{from:[{collectionId:c}],...(k?{orderBy:[{field:{fieldPath:k},direction:'DESCENDING'}]}:{}),limit:50}}).then(a=>a.filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),f:x.document.fields})));
-const show=w=>{for(const i of['out','no','ad'])$(i).hidden=i!==w};
-// 두 번 눌러야 하는 단추
-function two(b,go,t){const back=()=>{clearTimeout(b._t);b.dataset.y='';b.classList.remove('on');b.textContent=b._o};if(b.dataset.y){back();return go()}b._o=b.textContent;b.dataset.y=1;b.classList.add('on');b.textContent=t||'한 번 더 누르면 실행';b._t=setTimeout(back,3500)}
-const run=async(b,f,ok)=>{b.disabled=true;try{await f();if(ok)toast(ok)}catch(e){toast('실패했습니다 ('+e+')')}b.disabled=false};
-const gT=g=>[['옥구슬',g.j],['뽑기권',g.k],['옷감',g.c]].filter(x=>x[1]).map(x=>x[0]+' '+nf(x[1])).join(', ');
-const dt=s=>new Date(s*1e3).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
-function pLive(){$('ns').textContent=live.n?'지금 떠 있는 공지: '+live.n:'떠 있는 공지 없음';$('gl').innerHTML=live.g.map(g=>`<div><span>${hx(gT(g))}<small>${hx(g.m||'기본 인사말')}</small><small>${dt(g.x)}까지</small></span><button class="x" data-g="${g.i}">거두기</button></div>`).join('')||'<div><span class="dm">보내 둔 선물 없음</span></div>'}
-async function rLive(){const d=await req(U+'/pub/live'),f=d&&d.fields||{};live={n:f.n?.stringValue||'',i:num(f.i),g:(f.g?.arrayValue?.values||[]).map(v=>v.mapValue.fields).map(v=>({i:num(v.i),m:v.m?.stringValue||'',j:num(v.j),k:num(v.k),c:num(v.c),x:num(v.x)})).filter(g=>g.x>sec())};pLive()}
-const wLive=async(k,n)=>{await rLive();n(live);await req(U+'/pub/live?'+k.map(x=>'updateMask.fieldPaths='+x).join('&'),'PATCH',{fields:Object.fromEntries(k.map(x=>[x,x==='n'?T(live.n):x==='i'?I(live.i):{arrayValue:{values:live.g.map(g=>({mapValue:{fields:{i:I(g.i),m:T(g.m),j:I(g.j),k:I(g.k),c:I(g.c),x:I(g.x)}}}))}}]))});pLive()};
-async function rList(){const[r,b,c]=await Promise.all([q(BD,'f'),q('ban'),req(U+':runAggregationQuery','POST',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:BD}]},aggregations:[{alias:'n',count:{}}]}}).catch(()=>null)]);const n=c&&num(c[0]?.result?.aggregateFields?.n);$('rs').textContent=`순위에 오른 손님 ${n==null?r.length:n}명${RATE>1?' (개발 기간 순위)':''}`;
-$('rl').innerHTML=r.map((x,i)=>`<div><b>${i+1}</b><span>${hx(x.f.n?.stringValue)}<small>${nf(num(x.f.f))}층, 전투력 ${nf(Math.round(num(x.f.p)))}, 도전의 굴 ${nf(num(x.f.s))}단계</small></span><button class="x" data-d="${hx(x.id)}" data-n="${hx(x.f.n?.stringValue)}">지우기</button></div>`).join('')||'<div><span class="dm">기록 없음</span></div>';
-$('bl').innerHTML=b.map(x=>`<div><span>${hx(x.f.n?.stringValue||x.id)}</span><button class="x" data-u="${hx(x.id)}">되돌리기</button></div>`).join('')||'<div><span class="dm">없음</span></div>'}
-const all=()=>Promise.all([rLive(),rList()]);
-async function start(u){us=u;if(!u){$('om').textContent='구글 계정으로 로그인해야 열립니다';$('in').disabled=false;return show('out')}try{await q('ban');$('me').textContent='관리자로 로그인됨';show('ad');await all()}catch(e){if(e===403)show('no');else{show('out');$('om').textContent='읽지 못했습니다 ('+e+'). 새로고침해 주십시오'}}}
-$('np').onclick=e=>{const t=$('nt').value.trim();if(!t)return toast('내용을 적어 주십시오');two(e.target,()=>run(e.target,()=>wLive(['n','i'],l=>{l.n=t;l.i=sec()}),'공지를 띄웠습니다'))};
-$('nd').onclick=e=>run(e.target,()=>wLive(['n'],l=>l.n=''),'공지를 내렸습니다');
-$('gp').onclick=e=>{const v=(i,m)=>Math.max(0,Math.min(m,Math.floor(+$(i).value||0))),g={i:sec(),m:$('gm').value.trim(),j:v('gj',1e7),k:v('gk',1e5),c:v('gc',1e6),x:sec()+86400*+$('gx').value};if(!(g.j||g.k||g.c))return toast('보낼 양을 적어 주십시오');if(live.g.length>9)return toast('한 번에 10개까지입니다. 하나를 거두어 주십시오');two(e.target,()=>run(e.target,()=>wLive(['g'],l=>l.g.push(g)),'선물을 보냈습니다'),gT(g)+' 보내기')};
-$('rf').onclick=e=>run(e.target,all,'새로 읽었습니다');
-$('ad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if(d.g)two(b,()=>run(b,()=>wLive(['g'],l=>l.g=l.g.filter(g=>g.i!==+d.g)),'선물을 거두었습니다'),'정말 거두기');
-else if(d.d)two(b,()=>run(b,async()=>{await req(U+':commit','POST',{writes:[{update:{name:D+'/ban/'+d.d,fields:{n:T(d.n),t:I(sec())}}},{delete:D+'/'+BD+'/'+d.d}]});await rList()},'지웠습니다'),'정말 지우기');
-else if(d.u)run(b,async()=>{await req(U+'/ban/'+d.u,'DELETE');await rList()},'되돌렸습니다')});
-$('day').textContent=nf(50*RATE);
-try{const{initializeApp}=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);A=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);au=A.getAuth(initializeApp({apiKey:K,authDomain:P+'.firebaseapp.com',projectId:P}));au.languageCode='ko';A.onAuthStateChanged(au,start);
-$('in').onclick=()=>{const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});A.signInWithPopup(au,p).catch(e=>{$('om').textContent='로그인하지 못했습니다 ('+(e.code||e)+')'})};
-for(const b of document.querySelectorAll('.lo'))b.onclick=()=>A.signOut(au)}catch(e){$('om').textContent='로그인 도구를 불러오지 못했습니다. 새로고침해 주십시오'}
-</script></body></html>
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>조선검객 관리자</title>
+    <style>
+      @font-face {
+        font-family: Neo;
+        src: url(neo.woff2) format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #15100e;
+        color: #eee3cf;
+        font:
+          16px/1.5 Neo,
+          monospace;
+        word-break: keep-all;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 16px 14px calc(40px + env(safe-area-inset-bottom));
+      }
+      h1 {
+        font-size: 24px;
+        font-weight: 400;
+        margin: 4px 0 2px;
+        color: #ffd76a;
+      }
+      h2 {
+        font-size: 20px;
+        font-weight: 400;
+        margin: 28px 0 8px;
+        color: #ffd76a;
+      }
+      p {
+        margin: 4px 0;
+      }
+      .dm {
+        color: #a99a86;
+      }
+      .g {
+        color: #8fdc6a;
+      }
+      .r {
+        color: #ff8a70;
+      }
+      section[hidden] {
+        display: none;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        background: #2b1d16;
+        border: 2px solid #8a6a34;
+        color: #ffe7ae;
+        padding: 10px 14px;
+        min-height: 46px;
+        cursor: pointer;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 2px solid #ffd76a;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.x {
+        border-color: #7a3428;
+        color: #ffb19d;
+        min-height: 42px;
+        padding: 6px 12px;
+        flex: none;
+      }
+      button.on {
+        border-color: #e06a4a;
+        background: #7a2418;
+        color: #fff;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        background: #0c0807;
+        border: 2px solid #4b3828;
+        padding: 10px;
+        min-height: 46px;
+      }
+      textarea {
+        resize: vertical;
+      }
+      label {
+        display: block;
+        margin: 8px 0;
+      }
+      label span {
+        display: block;
+        color: #a99a86;
+        margin-bottom: 2px;
+      }
+      .g3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .ac {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .li {
+        border-top: 1px solid #3a2a20;
+      }
+      .li > div {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-bottom: 1px solid #3a2a20;
+        padding: 8px 2px;
+      }
+      .li b {
+        font-weight: 400;
+        color: #ffd76a;
+        min-width: 28px;
+      }
+      .li span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .li small {
+        display: block;
+        color: #a99a86;
+        font-size: 16px;
+      }
+      #to {
+        position: fixed;
+        left: 50%;
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        background: #000d;
+        border: 1px solid #8a6a34;
+        padding: 10px 16px;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+        max-width: 92vw;
+      }
+      #to.on {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>조선검객 관리자</h1>
+      <section id="out">
+        <p class="dm" id="om">구글 계정으로 로그인해야 열립니다</p>
+        <div class="ac"><button id="in" disabled>구글로 로그인</button></div>
+      </section>
+      <section id="no" hidden>
+        <p class="r">이 계정은 관리자가 아닙니다</p>
+        <div class="ac"><button class="lo">다른 계정으로</button></div>
+      </section>
+      <section id="ad" hidden>
+        <p class="dm" id="me"></p>
+        <h2>공지</h2>
+        <p class="dm">시작 화면에 보이고, 게임 중에는 한 번 창으로 뜹니다. 최대 10분 뒤 반영됩니다</p>
+        <label><span>내용 (120자까지)</span><textarea id="nt" rows="3" maxlength="120"></textarea></label>
+        <div class="ac"><button id="np">공지 띄우기</button><button id="nd" class="x">공지 내리기</button></div>
+        <p id="ns" class="dm"></p>
+        <h2>전체 선물</h2>
+        <p class="dm">
+          기간 안에 게임을 켠 손님이 한 번씩 받습니다. 첫날 출석 선물이 옥구슬 <span id="day"></span>개입니다
+        </p>
+        <div class="g3">
+          <label
+            ><span>옥구슬</span
+            ><input id="gj" type="number" inputmode="numeric" min="0" max="10000000" placeholder="0" /></label
+          ><label
+            ><span>뽑기권</span
+            ><input id="gk" type="number" inputmode="numeric" min="0" max="100000" placeholder="0" /></label
+          ><label
+            ><span>옷감</span><input id="gc" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0"
+          /></label>
+        </div>
+        <label
+          ><span>함께 보낼 말 (60자까지)</span><input id="gm" maxlength="60" placeholder="선물이 도착했어. 어서 받아."
+        /></label>
+        <label
+          ><span>받을 수 있는 기간</span
+          ><select id="gx">
+            <option value="1">1일</option>
+            <option value="3">3일</option>
+            <option value="7" selected>7일</option>
+            <option value="14">14일</option>
+          </select></label
+        >
+        <div class="ac"><button id="gp">선물 보내기</button></div>
+        <div class="li" id="gl" style="margin-top: 12px"></div>
+        <h2>순위 관리</h2>
+        <p class="dm">지우면 그 손님의 기록은 다시 올라오지 않습니다. 아래에서 되돌릴 수 있습니다</p>
+        <p id="rs" class="dm"></p>
+        <div class="li" id="rl"></div>
+        <h2>지운 손님</h2>
+        <div class="li" id="bl"></div>
+        <div class="ac" style="margin-top: 28px">
+          <button id="rf">새로 읽기</button><button class="lo x">로그아웃</button>
+        </div>
+      </section>
+    </main>
+    <div id="to" role="status"></div>
+    <script type="module">
+      const V = "13.5.1",
+        K = "AIzaSyByW458kIZkVcig3VEulsHFdZZCyEgeG24",
+        P = "joseon-swordsman",
+        D = `projects/${P}/databases/(default)/documents`,
+        U = "https://firestore.googleapis.com/v1/" + D,
+        RATE = /*RATE*/ 1,
+        BD = RATE > 1 ? "rankdev" : "rank",
+        $ = (i) => document.getElementById(i),
+        hx = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"),
+        nf = (v) => Number(v).toLocaleString();
+      let A,
+        au,
+        us = null,
+        live = { n: "", i: 0, g: [] },
+        tt;
+      const toast = (t) => {
+        $("to").textContent = t;
+        $("to").className = "on";
+        clearTimeout(tt);
+        tt = setTimeout(() => ($("to").className = ""), 2600);
+      };
+      const req = async (u, m = "GET", b) => {
+        const r = await fetch(u, {
+          method: m,
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await us.getIdToken()) },
+          body: b && JSON.stringify(b),
+        });
+        if (r.status === 404) return null;
+        if (!r.ok) throw r.status;
+        return r.json();
+      };
+      const num = (v) => (v ? +(v.integerValue ?? v.doubleValue ?? 0) : 0),
+        I = (v) => ({ integerValue: String(v) }),
+        T = (v) => ({ stringValue: v }),
+        sec = () => (Date.now() / 1e3) | 0;
+      const q = (c, k) =>
+        req(U + ":runQuery", "POST", {
+          structuredQuery: {
+            from: [{ collectionId: c }],
+            ...(k ? { orderBy: [{ field: { fieldPath: k }, direction: "DESCENDING" }] } : {}),
+            limit: 50,
+          },
+        }).then((a) =>
+          a.filter((x) => x.document).map((x) => ({ id: x.document.name.split("/").pop(), f: x.document.fields })),
+        );
+      const show = (w) => {
+        for (const i of ["out", "no", "ad"]) $(i).hidden = i !== w;
+      };
+      // 두 번 눌러야 하는 단추
+      function two(b, go, t) {
+        const back = () => {
+          clearTimeout(b._t);
+          b.dataset.y = "";
+          b.classList.remove("on");
+          b.textContent = b._o;
+        };
+        if (b.dataset.y) {
+          back();
+          return go();
+        }
+        b._o = b.textContent;
+        b.dataset.y = 1;
+        b.classList.add("on");
+        b.textContent = t || "한 번 더 누르면 실행";
+        b._t = setTimeout(back, 3500);
+      }
+      const run = async (b, f, ok) => {
+        b.disabled = true;
+        try {
+          await f();
+          if (ok) toast(ok);
+        } catch (e) {
+          toast("실패했습니다 (" + e + ")");
+        }
+        b.disabled = false;
+      };
+      const gT = (g) =>
+        [
+          ["옥구슬", g.j],
+          ["뽑기권", g.k],
+          ["옷감", g.c],
+        ]
+          .filter((x) => x[1])
+          .map((x) => x[0] + " " + nf(x[1]))
+          .join(", ");
+      const dt = (s) =>
+        new Date(s * 1e3).toLocaleString("ko-KR", {
+          month: "long",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      function pLive() {
+        $("ns").textContent = live.n ? "지금 떠 있는 공지: " + live.n : "떠 있는 공지 없음";
+        $("gl").innerHTML =
+          live.g
+            .map(
+              (g) =>
+                `<div><span>${hx(gT(g))}<small>${hx(g.m || "기본 인사말")}</small><small>${dt(g.x)}까지</small></span><button class="x" data-g="${g.i}">거두기</button></div>`,
+            )
+            .join("") || '<div><span class="dm">보내 둔 선물 없음</span></div>';
+      }
+      async function rLive() {
+        const d = await req(U + "/pub/live"),
+          f = (d && d.fields) || {};
+        live = {
+          n: f.n?.stringValue || "",
+          i: num(f.i),
+          g: (f.g?.arrayValue?.values || [])
+            .map((v) => v.mapValue.fields)
+            .map((v) => ({
+              i: num(v.i),
+              m: v.m?.stringValue || "",
+              j: num(v.j),
+              k: num(v.k),
+              c: num(v.c),
+              x: num(v.x),
+            }))
+            .filter((g) => g.x > sec()),
+        };
+        pLive();
+      }
+      const wLive = async (k, n) => {
+        await rLive();
+        n(live);
+        await req(U + "/pub/live?" + k.map((x) => "updateMask.fieldPaths=" + x).join("&"), "PATCH", {
+          fields: Object.fromEntries(
+            k.map((x) => [
+              x,
+              x === "n"
+                ? T(live.n)
+                : x === "i"
+                  ? I(live.i)
+                  : {
+                      arrayValue: {
+                        values: live.g.map((g) => ({
+                          mapValue: { fields: { i: I(g.i), m: T(g.m), j: I(g.j), k: I(g.k), c: I(g.c), x: I(g.x) } },
+                        })),
+                      },
+                    },
+            ]),
+          ),
+        });
+        pLive();
+      };
+      async function rList() {
+        const [r, b, c] = await Promise.all([
+          q(BD, "f"),
+          q("ban"),
+          req(U + ":runAggregationQuery", "POST", {
+            structuredAggregationQuery: {
+              structuredQuery: { from: [{ collectionId: BD }] },
+              aggregations: [{ alias: "n", count: {} }],
+            },
+          }).catch(() => null),
+        ]);
+        const n = c && num(c[0]?.result?.aggregateFields?.n);
+        $("rs").textContent = `순위에 오른 손님 ${n == null ? r.length : n}명${RATE > 1 ? " (개발 기간 순위)" : ""}`;
+        $("rl").innerHTML =
+          r
+            .map(
+              (x, i) =>
+                `<div><b>${i + 1}</b><span>${hx(x.f.n?.stringValue)}<small>${nf(num(x.f.f))}층, 전투력 ${nf(Math.round(num(x.f.p)))}, 도전의 굴 ${nf(num(x.f.s))}단계</small></span><button class="x" data-d="${hx(x.id)}" data-n="${hx(x.f.n?.stringValue)}">지우기</button></div>`,
+            )
+            .join("") || '<div><span class="dm">기록 없음</span></div>';
+        $("bl").innerHTML =
+          b
+            .map(
+              (x) =>
+                `<div><span>${hx(x.f.n?.stringValue || x.id)}</span><button class="x" data-u="${hx(x.id)}">되돌리기</button></div>`,
+            )
+            .join("") || '<div><span class="dm">없음</span></div>';
+      }
+      const all = () => Promise.all([rLive(), rList()]);
+      async function start(u) {
+        us = u;
+        if (!u) {
+          $("om").textContent = "구글 계정으로 로그인해야 열립니다";
+          $("in").disabled = false;
+          return show("out");
+        }
+        try {
+          await q("ban");
+          $("me").textContent = "관리자로 로그인됨";
+          show("ad");
+          await all();
+        } catch (e) {
+          if (e === 403) show("no");
+          else {
+            show("out");
+            $("om").textContent = "읽지 못했습니다 (" + e + "). 새로고침해 주십시오";
+          }
+        }
+      }
+      $("np").onclick = (e) => {
+        const t = $("nt").value.trim();
+        if (!t) return toast("내용을 적어 주십시오");
+        two(e.target, () =>
+          run(
+            e.target,
+            () =>
+              wLive(["n", "i"], (l) => {
+                l.n = t;
+                l.i = sec();
+              }),
+            "공지를 띄웠습니다",
+          ),
+        );
+      };
+      $("nd").onclick = (e) => run(e.target, () => wLive(["n"], (l) => (l.n = "")), "공지를 내렸습니다");
+      $("gp").onclick = (e) => {
+        const v = (i, m) => Math.max(0, Math.min(m, Math.floor(+$(i).value || 0))),
+          g = {
+            i: sec(),
+            m: $("gm").value.trim(),
+            j: v("gj", 1e7),
+            k: v("gk", 1e5),
+            c: v("gc", 1e6),
+            x: sec() + 86400 * +$("gx").value,
+          };
+        if (!(g.j || g.k || g.c)) return toast("보낼 양을 적어 주십시오");
+        if (live.g.length > 9) return toast("한 번에 10개까지입니다. 하나를 거두어 주십시오");
+        two(
+          e.target,
+          () => run(e.target, () => wLive(["g"], (l) => l.g.push(g)), "선물을 보냈습니다"),
+          gT(g) + " 보내기",
+        );
+      };
+      $("rf").onclick = (e) => run(e.target, all, "새로 읽었습니다");
+      $("ad").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const d = b.dataset;
+        if (d.g)
+          two(
+            b,
+            () => run(b, () => wLive(["g"], (l) => (l.g = l.g.filter((g) => g.i !== +d.g))), "선물을 거두었습니다"),
+            "정말 거두기",
+          );
+        else if (d.d)
+          two(
+            b,
+            () =>
+              run(
+                b,
+                async () => {
+                  await req(U + ":commit", "POST", {
+                    writes: [
+                      { update: { name: D + "/ban/" + d.d, fields: { n: T(d.n), t: I(sec()) } } },
+                      { delete: D + "/" + BD + "/" + d.d },
+                    ],
+                  });
+                  await rList();
+                },
+                "지웠습니다",
+              ),
+            "정말 지우기",
+          );
+        else if (d.u)
+          run(
+            b,
+            async () => {
+              await req(U + "/ban/" + d.u, "DELETE");
+              await rList();
+            },
+            "되돌렸습니다",
+          );
+      });
+      $("day").textContent = nf(50 * RATE);
+      try {
+        const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+        A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+        au = A.getAuth(initializeApp({ apiKey: K, authDomain: P + ".firebaseapp.com", projectId: P }));
+        au.languageCode = "ko";
+        A.onAuthStateChanged(au, start);
+        $("in").onclick = () => {
+          const p = new A.GoogleAuthProvider();
+          p.setCustomParameters({ prompt: "select_account" });
+          A.signInWithPopup(au, p).catch((e) => {
+            $("om").textContent = "로그인하지 못했습니다 (" + (e.code || e) + ")";
+          });
+        };
+        for (const b of document.querySelectorAll(".lo")) b.onclick = () => A.signOut(au);
+      } catch (e) {
+        $("om").textContent = "로그인 도구를 불러오지 못했습니다. 새로고침해 주십시오";
+      }
+    </script>
+  </body>
+</html>
