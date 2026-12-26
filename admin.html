@@ -8,7 +8,7 @@
     <style>
       @font-face {
         font-family: Neo;
-        src: url(neo.woff2) format("woff2");
+        src: url(neo.woff2) format('woff2');
       }
       * {
         box-sizing: border-box;
@@ -183,7 +183,9 @@
         <h2>공지</h2>
         <p class="dm">시작 화면에 보이고, 게임 중에는 한 번 창으로 뜹니다. 최대 10분 뒤 반영됩니다</p>
         <label><span>내용 (120자까지)</span><textarea id="nt" rows="3" maxlength="120"></textarea></label>
-        <div class="ac"><button id="np">공지 띄우기</button><button id="nd" class="x">공지 내리기</button></div>
+        <div class="ac">
+          <button id="np">공지 띄우기</button><button id="nd" class="x">공지 내리기</button>
+        </div>
         <p id="ns" class="dm"></p>
         <h2>전체 선물</h2>
         <p class="dm">
@@ -197,11 +199,13 @@
             ><span>뽑기권</span
             ><input id="gk" type="number" inputmode="numeric" min="0" max="100000" placeholder="0" /></label
           ><label
-            ><span>옷감</span><input id="gc" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0"
+            ><span>옷감</span
+            ><input id="gc" type="number" inputmode="numeric" min="0" max="1000000" placeholder="0"
           /></label>
         </div>
         <label
-          ><span>함께 보낼 말 (60자까지)</span><input id="gm" maxlength="60" placeholder="선물이 도착했어. 어서 받아."
+          ><span>함께 보낼 말 (60자까지)</span
+          ><input id="gm" maxlength="60" placeholder="선물이 도착했어. 어서 받아."
         /></label>
         <label
           ><span>받을 수 있는 기간</span
@@ -218,6 +222,9 @@
         <p class="dm">지우면 그 손님의 기록은 다시 올라오지 않습니다. 아래에서 되돌릴 수 있습니다</p>
         <p id="rs" class="dm"></p>
         <div class="li" id="rl"></div>
+        <h2>성장 기록</h2>
+        <p id="ps" class="dm"></p>
+        <div class="li" id="pl"></div>
         <h2>지운 손님</h2>
         <div class="li" id="bl"></div>
         <div class="ac" style="margin-top: 28px">
@@ -227,60 +234,62 @@
     </main>
     <div id="to" role="status"></div>
     <script type="module">
-      const V = "13.5.1",
-        K = "AIzaSyByW458kIZkVcig3VEulsHFdZZCyEgeG24",
-        P = "joseon-swordsman",
+      const V = '13.5.1',
+        K = 'AIzaSyByW458kIZkVcig3VEulsHFdZZCyEgeG24',
+        P = 'joseon-swordsman',
         D = `projects/${P}/databases/(default)/documents`,
-        U = "https://firestore.googleapis.com/v1/" + D,
+        U = 'https://firestore.googleapis.com/v1/' + D,
         RATE = /*RATE*/ 1,
-        BD = RATE > 1 ? "rankdev" : "rank",
-        $ = (i) => document.getElementById(i),
-        hx = (t) => String(t).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"),
-        nf = (v) => Number(v).toLocaleString();
+        BD = RATE > 1 ? 'rankdev' : 'rank',
+        $ = i => document.getElementById(i),
+        hx = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'),
+        nf = v => Number(v).toLocaleString();
       let A,
         au,
         us = null,
-        live = { n: "", i: 0, g: [] },
+        live = { n: '', i: 0, g: [] },
         tt;
-      const toast = (t) => {
-        $("to").textContent = t;
-        $("to").className = "on";
+      const toast = t => {
+        $('to').textContent = t;
+        $('to').className = 'on';
         clearTimeout(tt);
-        tt = setTimeout(() => ($("to").className = ""), 2600);
+        tt = setTimeout(() => ($('to').className = ''), 2600);
       };
-      const req = async (u, m = "GET", b) => {
+      const req = async (u, m = 'GET', b) => {
         const r = await fetch(u, {
           method: m,
-          headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await us.getIdToken()) },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await us.getIdToken()) },
           body: b && JSON.stringify(b),
         });
         if (r.status === 404) return null;
         if (!r.ok) throw r.status;
         return r.json();
       };
-      const num = (v) => (v ? +(v.integerValue ?? v.doubleValue ?? 0) : 0),
-        I = (v) => ({ integerValue: String(v) }),
-        T = (v) => ({ stringValue: v }),
+      const num = v => (v ? +(v.integerValue ?? v.doubleValue ?? 0) : 0),
+        I = v => ({ integerValue: String(v) }),
+        T = v => ({ stringValue: v }),
         sec = () => (Date.now() / 1e3) | 0;
       const q = (c, k) =>
-        req(U + ":runQuery", "POST", {
+        req(U + ':runQuery', 'POST', {
           structuredQuery: {
             from: [{ collectionId: c }],
-            ...(k ? { orderBy: [{ field: { fieldPath: k }, direction: "DESCENDING" }] } : {}),
+            ...(k ? { orderBy: [{ field: { fieldPath: k }, direction: 'DESCENDING' }] } : {}),
             limit: 50,
           },
-        }).then((a) =>
-          a.filter((x) => x.document).map((x) => ({ id: x.document.name.split("/").pop(), f: x.document.fields })),
+        }).then(a =>
+          a
+            .filter(x => x.document)
+            .map(x => ({ id: x.document.name.split('/').pop(), f: x.document.fields })),
         );
-      const show = (w) => {
-        for (const i of ["out", "no", "ad"]) $(i).hidden = i !== w;
+      const show = w => {
+        for (const i of ['out', 'no', 'ad']) $(i).hidden = i !== w;
       };
       // 두 번 눌러야 하는 단추
       function two(b, go, t) {
         const back = () => {
           clearTimeout(b._t);
-          b.dataset.y = "";
-          b.classList.remove("on");
+          b.dataset.y = '';
+          b.classList.remove('on');
           b.textContent = b._o;
         };
         if (b.dataset.y) {
@@ -289,8 +298,8 @@
         }
         b._o = b.textContent;
         b.dataset.y = 1;
-        b.classList.add("on");
-        b.textContent = t || "한 번 더 누르면 실행";
+        b.classList.add('on');
+        b.textContent = t || '한 번 더 누르면 실행';
         b._t = setTimeout(back, 3500);
       }
       const run = async (b, f, ok) => {
@@ -299,71 +308,73 @@
           await f();
           if (ok) toast(ok);
         } catch (e) {
-          toast("실패했습니다 (" + e + ")");
+          toast('실패했습니다 (' + e + ')');
         }
         b.disabled = false;
       };
-      const gT = (g) =>
+      const gT = g =>
         [
-          ["옥구슬", g.j],
-          ["뽑기권", g.k],
-          ["옷감", g.c],
+          ['옥구슬', g.j],
+          ['뽑기권', g.k],
+          ['옷감', g.c],
         ]
-          .filter((x) => x[1])
-          .map((x) => x[0] + " " + nf(x[1]))
-          .join(", ");
-      const dt = (s) =>
-        new Date(s * 1e3).toLocaleString("ko-KR", {
-          month: "long",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
+          .filter(x => x[1])
+          .map(x => x[0] + ' ' + nf(x[1]))
+          .join(', ');
+      const dt = s =>
+        new Date(s * 1e3).toLocaleString('ko-KR', {
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
         });
       function pLive() {
-        $("ns").textContent = live.n ? "지금 떠 있는 공지: " + live.n : "떠 있는 공지 없음";
-        $("gl").innerHTML =
+        $('ns').textContent = live.n ? '지금 떠 있는 공지: ' + live.n : '떠 있는 공지 없음';
+        $('gl').innerHTML =
           live.g
             .map(
-              (g) =>
-                `<div><span>${hx(gT(g))}<small>${hx(g.m || "기본 인사말")}</small><small>${dt(g.x)}까지</small></span><button class="x" data-g="${g.i}">거두기</button></div>`,
+              g =>
+                `<div><span>${hx(gT(g))}<small>${hx(g.m || '기본 인사말')}</small><small>${dt(g.x)}까지</small></span><button class="x" data-g="${g.i}">거두기</button></div>`,
             )
-            .join("") || '<div><span class="dm">보내 둔 선물 없음</span></div>';
+            .join('') || '<div><span class="dm">보내 둔 선물 없음</span></div>';
       }
       async function rLive() {
-        const d = await req(U + "/pub/live"),
+        const d = await req(U + '/pub/live'),
           f = (d && d.fields) || {};
         live = {
-          n: f.n?.stringValue || "",
+          n: f.n?.stringValue || '',
           i: num(f.i),
           g: (f.g?.arrayValue?.values || [])
-            .map((v) => v.mapValue.fields)
-            .map((v) => ({
+            .map(v => v.mapValue.fields)
+            .map(v => ({
               i: num(v.i),
-              m: v.m?.stringValue || "",
+              m: v.m?.stringValue || '',
               j: num(v.j),
               k: num(v.k),
               c: num(v.c),
               x: num(v.x),
             }))
-            .filter((g) => g.x > sec()),
+            .filter(g => g.x > sec()),
         };
         pLive();
       }
       const wLive = async (k, n) => {
         await rLive();
         n(live);
-        await req(U + "/pub/live?" + k.map((x) => "updateMask.fieldPaths=" + x).join("&"), "PATCH", {
+        await req(U + '/pub/live?' + k.map(x => 'updateMask.fieldPaths=' + x).join('&'), 'PATCH', {
           fields: Object.fromEntries(
-            k.map((x) => [
+            k.map(x => [
               x,
-              x === "n"
+              x === 'n'
                 ? T(live.n)
-                : x === "i"
+                : x === 'i'
                   ? I(live.i)
                   : {
                       arrayValue: {
-                        values: live.g.map((g) => ({
-                          mapValue: { fields: { i: I(g.i), m: T(g.m), j: I(g.j), k: I(g.k), c: I(g.c), x: I(g.x) } },
+                        values: live.g.map(g => ({
+                          mapValue: {
+                            fields: { i: I(g.i), m: T(g.m), j: I(g.j), k: I(g.k), c: I(g.c), x: I(g.x) },
+                          },
                         })),
                       },
                     },
@@ -374,102 +385,119 @@
       };
       async function rList() {
         const [f, p, s, b, c] = await Promise.all([
-          q(BD, "f"),
-          q(BD, "p"),
-          q(BD, "s"),
-          q("ban"),
-          req(U + ":runAggregationQuery", "POST", {
+          q(BD, 'f'),
+          q(BD, 'p'),
+          q(BD, 's'),
+          q('ban'),
+          req(U + ':runAggregationQuery', 'POST', {
             structuredAggregationQuery: {
               structuredQuery: { from: [{ collectionId: BD }] },
-              aggregations: [{ alias: "n", count: {} }],
+              aggregations: [{ alias: 'n', count: {} }],
             },
           }).catch(() => null),
         ]);
         // 층만 보면 전투력이나 단계만 부풀린 기록이 빠진다. 세 순위를 합쳐 보여 준다
         const seen = new Set();
-        const r = [...f, ...p, ...s].filter((x) => !seen.has(x.id) && seen.add(x.id));
+        const r = [...f, ...p, ...s].filter(x => !seen.has(x.id) && seen.add(x.id));
         const n = c && num(c[0]?.result?.aggregateFields?.n);
-        $("rs").textContent = `순위에 오른 손님 ${n == null ? r.length : n}명${RATE > 1 ? " (개발 기간 순위)" : ""}`;
-        $("rl").innerHTML =
+        $('rs').textContent =
+          `순위에 오른 손님 ${n == null ? r.length : n}명${RATE > 1 ? ' (개발 기간 순위)' : ''}`;
+        $('rl').innerHTML =
           r
             .map(
               (x, i) =>
                 `<div><b>${i + 1}</b><span>${hx(x.f.n?.stringValue)}<small>${nf(num(x.f.f))}층, 전투력 ${nf(Math.round(num(x.f.p)))}, 도전의 굴 ${nf(num(x.f.s))}단계</small></span><button class="x" data-d="${hx(x.id)}" data-n="${hx(x.f.n?.stringValue)}">지우기</button></div>`,
             )
-            .join("") || '<div><span class="dm">기록 없음</span></div>';
-        $("bl").innerHTML =
+            .join('') || '<div><span class="dm">기록 없음</span></div>';
+        $('bl').innerHTML =
           b
             .map(
-              (x) =>
+              x =>
                 `<div><span>${hx(x.f.n?.stringValue || x.id)}</span><button class="x" data-u="${hx(x.id)}">되돌리기</button></div>`,
             )
-            .join("") || '<div><span class="dm">없음</span></div>';
+            .join('') || '<div><span class="dm">없음</span></div>';
       }
-      const all = () => Promise.all([rLive(), rList()]);
+      // 성장 기록: 며칠째.층.분.환생
+      async function rPace() {
+        const r = await q('pace', 't').catch(() => []);
+        const L = r.map(x => ({
+          n: x.f.n?.stringValue || '',
+          d: (x.f.l?.stringValue || '').split(',').map(v => v.split('.').map(Number)),
+        }));
+        const old = L.filter(x => x.d.length),
+          back = old.filter(x => x.d.some(v => v[0] === 1)).length;
+        $('ps').textContent = L.length ? `${L.length}명 중 다음 날 다시 온 사람 ${back}명` : '아직 기록 없음';
+        $('pl').innerHTML = L.map(
+          x =>
+            `<div><span>${hx(x.n)}<small>${x.d.map(v => `${v[0] + 1}일째 ${nf(v[1])}층 ${v[2]}분${v[3] ? ' 환생 ' + v[3] : ''}`).join('　')}</small></span></div>`,
+        ).join('');
+      }
+      const all = () => Promise.all([rLive(), rList(), rPace()]);
       async function start(u) {
         us = u;
         if (!u) {
-          $("om").textContent = "구글 계정으로 로그인해야 열립니다";
-          $("in").disabled = false;
-          return show("out");
+          $('om').textContent = '구글 계정으로 로그인해야 열립니다';
+          $('in').disabled = false;
+          return show('out');
         }
         try {
-          await q("ban");
-          $("me").textContent = "관리자로 로그인됨";
-          show("ad");
+          await q('ban');
+          $('me').textContent = '관리자로 로그인됨';
+          show('ad');
           await all();
         } catch (e) {
-          if (e === 403) show("no");
+          if (e === 403) show('no');
           else {
-            show("out");
-            $("om").textContent = "읽지 못했습니다 (" + e + "). 새로고침해 주십시오";
+            show('out');
+            $('om').textContent = '읽지 못했습니다 (' + e + '). 새로고침해 주십시오';
           }
         }
       }
-      $("np").onclick = (e) => {
-        const t = $("nt").value.trim();
-        if (!t) return toast("내용을 적어 주십시오");
+      $('np').onclick = e => {
+        const t = $('nt').value.trim();
+        if (!t) return toast('내용을 적어 주십시오');
         two(e.target, () =>
           run(
             e.target,
             () =>
-              wLive(["n", "i"], (l) => {
+              wLive(['n', 'i'], l => {
                 l.n = t;
                 l.i = sec();
               }),
-            "공지를 띄웠습니다",
+            '공지를 띄웠습니다',
           ),
         );
       };
-      $("nd").onclick = (e) => run(e.target, () => wLive(["n"], (l) => (l.n = "")), "공지를 내렸습니다");
-      $("gp").onclick = (e) => {
+      $('nd').onclick = e => run(e.target, () => wLive(['n'], l => (l.n = '')), '공지를 내렸습니다');
+      $('gp').onclick = e => {
         const v = (i, m) => Math.max(0, Math.min(m, Math.floor(+$(i).value || 0))),
           g = {
             i: sec(),
-            m: $("gm").value.trim(),
-            j: v("gj", 1e7),
-            k: v("gk", 1e5),
-            c: v("gc", 1e6),
-            x: sec() + 86400 * +$("gx").value,
+            m: $('gm').value.trim(),
+            j: v('gj', 1e7),
+            k: v('gk', 1e5),
+            c: v('gc', 1e6),
+            x: sec() + 86400 * +$('gx').value,
           };
-        if (!(g.j || g.k || g.c)) return toast("보낼 양을 적어 주십시오");
-        if (live.g.length > 9) return toast("한 번에 10개까지입니다. 하나를 거두어 주십시오");
+        if (!(g.j || g.k || g.c)) return toast('보낼 양을 적어 주십시오');
+        if (live.g.length > 9) return toast('한 번에 10개까지입니다. 하나를 거두어 주십시오');
         two(
           e.target,
-          () => run(e.target, () => wLive(["g"], (l) => l.g.push(g)), "선물을 보냈습니다"),
-          gT(g) + " 보내기",
+          () => run(e.target, () => wLive(['g'], l => l.g.push(g)), '선물을 보냈습니다'),
+          gT(g) + ' 보내기',
         );
       };
-      $("rf").onclick = (e) => run(e.target, all, "새로 읽었습니다");
-      $("ad").addEventListener("click", (e) => {
-        const b = e.target.closest("button");
+      $('rf').onclick = e => run(e.target, all, '새로 읽었습니다');
+      $('ad').addEventListener('click', e => {
+        const b = e.target.closest('button');
         if (!b) return;
         const d = b.dataset;
         if (d.g)
           two(
             b,
-            () => run(b, () => wLive(["g"], (l) => (l.g = l.g.filter((g) => g.i !== +d.g))), "선물을 거두었습니다"),
-            "정말 거두기",
+            () =>
+              run(b, () => wLive(['g'], l => (l.g = l.g.filter(g => g.i !== +d.g))), '선물을 거두었습니다'),
+            '정말 거두기',
           );
         else if (d.d)
           two(
@@ -478,45 +506,45 @@
               run(
                 b,
                 async () => {
-                  await req(U + ":commit", "POST", {
+                  await req(U + ':commit', 'POST', {
                     writes: [
-                      { update: { name: D + "/ban/" + d.d, fields: { n: T(d.n), t: I(sec()) } } },
-                      { delete: D + "/" + BD + "/" + d.d },
+                      { update: { name: D + '/ban/' + d.d, fields: { n: T(d.n), t: I(sec()) } } },
+                      { delete: D + '/' + BD + '/' + d.d },
                     ],
                   });
                   await rList();
                 },
-                "지웠습니다",
+                '지웠습니다',
               ),
-            "정말 지우기",
+            '정말 지우기',
           );
         else if (d.u)
           run(
             b,
             async () => {
-              await req(U + "/ban/" + d.u, "DELETE");
+              await req(U + '/ban/' + d.u, 'DELETE');
               await rList();
             },
-            "되돌렸습니다",
+            '되돌렸습니다',
           );
       });
-      $("day").textContent = nf(50 * RATE);
+      $('day').textContent = nf(50 * RATE);
       try {
         const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
         A = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
-        au = A.getAuth(initializeApp({ apiKey: K, authDomain: P + ".firebaseapp.com", projectId: P }));
-        au.languageCode = "ko";
+        au = A.getAuth(initializeApp({ apiKey: K, authDomain: P + '.firebaseapp.com', projectId: P }));
+        au.languageCode = 'ko';
         A.onAuthStateChanged(au, start);
-        $("in").onclick = () => {
+        $('in').onclick = () => {
           const p = new A.GoogleAuthProvider();
-          p.setCustomParameters({ prompt: "select_account" });
-          A.signInWithPopup(au, p).catch((e) => {
-            $("om").textContent = "로그인하지 못했습니다 (" + (e.code || e) + ")";
+          p.setCustomParameters({ prompt: 'select_account' });
+          A.signInWithPopup(au, p).catch(e => {
+            $('om').textContent = '로그인하지 못했습니다 (' + (e.code || e) + ')';
           });
         };
-        for (const b of document.querySelectorAll(".lo")) b.onclick = () => A.signOut(au);
+        for (const b of document.querySelectorAll('.lo')) b.onclick = () => A.signOut(au);
       } catch (e) {
-        $("om").textContent = "로그인 도구를 불러오지 못했습니다. 새로고침해 주십시오";
+        $('om').textContent = '로그인 도구를 불러오지 못했습니다. 새로고침해 주십시오';
       }
     </script>
   </body>
