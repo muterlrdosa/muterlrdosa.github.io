@@ -417,7 +417,7 @@
             )
             .join('') || '<div><span class="dm">없음</span></div>';
       }
-      // 성장 기록: 며칠째.층.분.환생
+      // 성장 기록: 며칠째.층.분.환생.연승전(1 직접, 2 알아서 하기)
       async function rPace() {
         const r = await q('pace', 't').catch(() => []);
         const L = r.map(x => ({
@@ -426,10 +426,13 @@
         }));
         const old = L.filter(x => x.d.length),
           back = old.filter(x => x.d.some(v => v[0] === 1)).length;
-        $('ps').textContent = L.length ? `${L.length}명 중 다음 날 다시 온 사람 ${back}명` : '아직 기록 없음';
+        const duels = k => L.reduce((a, x) => a + x.d.filter(v => v[4] === k).length, 0);
+        $('ps').textContent = L.length
+          ? `${L.length}명 중 다음 날 다시 온 사람 ${back}명. 연승전 직접 ${duels(1)}번, 알아서 하기 ${duels(2)}번`
+          : '아직 기록 없음';
         $('pl').innerHTML = L.map(
           x =>
-            `<div><span>${hx(x.n)}<small>${x.d.map(v => `${v[0] + 1}일째 ${nf(v[1])}층 ${v[2]}분${v[3] ? ' 환생 ' + v[3] : ''}`).join('　')}</small></span></div>`,
+            `<div><span>${hx(x.n)}<small>${x.d.map(v => `${v[0] + 1}일째 ${nf(v[1])}층 ${v[2]}분${v[3] ? ' 환생 ' + v[3] : ''}${v[4] ? (v[4] === 1 ? ' 연승전' : ' 연승전 자동') : ''}`).join('　')}</small></span></div>`,
         ).join('');
       }
       const all = () => Promise.all([rLive(), rList(), rPace()]);
