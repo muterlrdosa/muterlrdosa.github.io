@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>(()=>{let l;try{l=localStorage.getItem('joseon-lang')}catch(e){}const P={"ko":"index.html","en":"en.html"},q=/[?&]l=(\w+)/.exec(location.search);l=q?q[1]:l||(/^ko/i.test(navigator.language||'ko')?'ko':'en');if(P[l]&&l!=='en')location.replace(P[l]+location.search+location.hash)})()</script>
 <script>(()=>{const t=document.querySelector("meta[name=viewport]"),e=window.visualViewport;let i=0,n=0;const a=()=>{if(!e)return;const a=Math.round(e.width*e.scale),o=Math.round(e.height*e.scale),r=/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName);if(Math.abs(a-i)<2&&(r||Math.abs(o-n)<2))return;i=a,n=o;const c=Math.round(1e3*((t,e)=>{const i=(i,n)=>Math.min(t/i,e/n);if(t/e>=.9)return Math.min(1,i(820,520));const n=i(380,756);return n<1?n:t>600?Math.min(1.5,Math.max(1,i(561,860))):1})(a,o))/1e3,s=1===c?"width=device-width,initial-scale=1,viewport-fit=cover":`width=${Math.round(a/c)},initial-scale=${c},minimum-scale=${c},maximum-scale=${c},viewport-fit=cover`;t.content!==s&&(t.content=s)};navigator.maxTouchPoints>0&&(a(),e&&e.addEventListener("resize",a),addEventListener("resize",a),addEventListener("orientationchange",()=>setTimeout(a,250)))})();</script>
